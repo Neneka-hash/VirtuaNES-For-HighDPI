@@ -24,15 +24,12 @@ jobs:
         run: msbuild VirtuaNES.vcxproj /p:Configuration=${{matrix.configuration}} /p:Platform=${{matrix.platform}} /m /v:minimal
 
       - name: Build Language Plugins
+        if: ${{ matrix.platform == 'x64' }}
         run: powershell -ExecutionPolicy Bypass -File tools/build_language_plugins.ps1
-        if: matrix.platform == 'x64'
 
       - name: Collect Artifacts
         run: |
           New-Item -ItemType Directory -Force -Path artifacts/${{matrix.platform}}
-          Copy-Item -Path "${{matrix.platform == 'x64' && 'x64/Release/VirtuaNES.exe' || 'Release/VirtuaNES.exe'}}" -Destination "artifacts/${{matrix.platform}}/" -ErrorAction SilentlyContinue
-          Copy-Item -Path "${{matrix.platform == 'x64' && 'x64/Release' || 'Release'}/VirtuaNES.exe" -Destination "artifacts/${{matrix.platform}}/" -ErrorAction SilentlyContinue
-          # Fallback for VS layout: check both
           if (Test-Path "VirtuaNES/${{matrix.platform}}/${{matrix.configuration}}/VirtuaNES.exe") { Copy-Item "VirtuaNES/${{matrix.platform}}/${{matrix.configuration}}/VirtuaNES.exe" "artifacts/${{matrix.platform}}/" }
           if (Test-Path "x64/${{matrix.configuration}}/VirtuaNES.exe") { Copy-Item "x64/${{matrix.configuration}}/VirtuaNES.exe" "artifacts/${{matrix.platform}}/" }
           if (Test-Path "Release/VirtuaNES.exe") { Copy-Item "Release/VirtuaNES.exe" "artifacts/${{matrix.platform}}/" }
@@ -47,7 +44,7 @@ jobs:
           if-no-files-found: warn
 
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
     needs: build
     runs-on: windows-latest
     permissions:
