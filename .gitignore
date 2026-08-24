@@ -36,7 +36,18 @@
 x64/
 Debug/
 Release/
+Bin/
+*.aps
+*.vs/
+*.vcxproj.user
 
-# Prebuilt release binaries (intentionally tracked)
-!Bin/x86/VirtuaNES.exe
-!Bin/x64/VirtuaNES.exe
+# Editor
+.vscode/
+*.suo
+*.user
+
+# Logs
+*.log
+
+# Note: Prebuilt binaries should be distributed via GitHub Releases, not tracked in repo.
+# If you need local Bin for testing, it is ignored by default.

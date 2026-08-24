@@ -3,6 +3,7 @@
 //
 #include "Base/DebugOut.h"
 #include "Wnd.h"
+#include "Win11Theme.h"
 
 // Instance
 CWndList	WndList;
@@ -84,6 +85,25 @@ LRESULT	CALLBACK CWnd::g_WndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 			pWnd = (CWnd*)lpcs->lpCreateParams;
 			pWnd->m_hWnd = hWnd;
 		}
+		// Win11: Mica/rounded + font for modeless viewer windows (PatternView etc.)
+		Win11Theme::ApplyWindowTheme(hWnd, false);
+	}
+	if( msg == WM_DPICHANGED ) {
+		RECT* prc = (RECT*)lParam;
+		::SetWindowPos(hWnd, nullptr, prc->left, prc->top, prc->right-prc->left, prc->bottom-prc->top, SWP_NOZORDER | SWP_NOACTIVATE);
+		Win11Theme::ApplyWindowTheme(hWnd, false);
+	}
+	if( msg == WM_SETTINGCHANGE ) {
+		if( lParam ) {
+			LPCWSTR psz = (LPCWSTR)lParam;
+			if( psz && wcsstr(psz, L"ImmersiveColorSet") )
+				Win11Theme::ApplyWindowTheme(hWnd, false);
+			else {
+				LPCSTR pszA = (LPCSTR)lParam;
+				if( pszA && strstr(pszA, "ImmersiveColorSet") )
+					Win11Theme::ApplyWindowTheme(hWnd, false);
+			}
+		}
 	}
 	// CWnd* thisを埋め込んである
 	CWnd* pWnd = (CWnd*)::GetWindowLongPtr( hWnd, GWLP_USERDATA );
@@ -120,6 +140,27 @@ INT_PTR	CALLBACK CWnd::g_DlgProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPa
 			INT y = rcParent.top +(rcParent.bottom-rcParent.top)/2-(rc.bottom-rc.top)/2;
 //			DEBUGOUT( "X=%d  Y=%d\n", x, y );
 			::SetWindowPos( hWnd, NULL, x, y, -1, -1, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
+		}
+		// Win11: apply Mica/DarkMode/Explorer theme (font stays in vlp template: Microsoft YaHei UI 9pt / Segoe UI 9pt for max clarity)
+		Win11Theme::ApplyWindowTheme(hWnd, false);
+	}
+	if( msg == WM_DPICHANGED ) {
+		RECT* prc = (RECT*)lParam;
+		::SetWindowPos(hWnd, nullptr, prc->left, prc->top, prc->right-prc->left, prc->bottom-prc->top, SWP_NOZORDER | SWP_NOACTIVATE);
+		Win11Theme::ApplyWindowTheme(hWnd, false);
+		return TRUE;
+	}
+	if( msg == WM_SETTINGCHANGE && lParam ) {
+		LPCWSTR psz = (LPCWSTR)lParam;
+		if( psz && wcsstr(psz, L"ImmersiveColorSet") ) {
+			Win11Theme::ApplyWindowTheme(hWnd, false);
+			::InvalidateRect(hWnd, nullptr, TRUE);
+		} else {
+			LPCSTR pszA = (LPCSTR)lParam;
+			if( pszA && strstr(pszA, "ImmersiveColorSet") ) {
+				Win11Theme::ApplyWindowTheme(hWnd, false);
+				::InvalidateRect(hWnd, nullptr, TRUE);
+			}
 		}
 	}
 

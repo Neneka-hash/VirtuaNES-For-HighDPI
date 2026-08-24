@@ -75,6 +75,8 @@ protected:
 
 	WNDMSG		OnSetCursor( WNDMSGPARAM );
 	WNDMSG		OnTimer( WNDMSGPARAM );
+	WNDMSG		OnDpiChanged( WNDMSGPARAM );
+	WNDMSG		OnSettingChange( WNDMSGPARAM );
 
 	WNDMSG		OnCopyData( WNDMSGPARAM );
 
@@ -123,6 +125,7 @@ protected:
 	WNDCMD		OnGameOptionCfg( WNDCMDPARAM );
 	WNDCMD		OnJoyAxisCfg( WNDCMDPARAM );
 	WNDCMD		OnPaletteEditCfg( WNDCMDPARAM );
+	WNDCMD		OnThemeCommand( WNDCMDPARAM );
 	WNDCMD		OnFullScreen( WNDCMDPARAM );
 	WNDCMD		OnZoom( WNDCMDPARAM );
 

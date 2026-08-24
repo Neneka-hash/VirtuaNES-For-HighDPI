@@ -42,6 +42,9 @@ public:
 
 	WORD	JoyAxisSetting[16];
 
+	// Win11 theme: 0=Follow System, 1=Light, 2=Dark
+	INT	nThemeMode;
+
 	// ジョイパッドの軸の無効化
 	//  0 : All enable
 	//  1 : X軸以降全て
@@ -84,6 +87,7 @@ public:
 
 		bNoJoystickID = FALSE;
 		nJoyAxisDisable = 0;
+		nThemeMode = 0;
 
 		for( INT i = 0; i < 16; i++ ) {
 			JoyAxisSetting[i] = 0;

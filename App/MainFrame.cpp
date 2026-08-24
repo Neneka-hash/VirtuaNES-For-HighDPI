@@ -1,5 +1,5 @@
-//
-// ƒƒCƒ“ƒEƒCƒ“ƒhƒEƒNƒ‰ƒX
+ï»¿//
+// ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Nï¿½ï¿½ï¿½X
 //
 //
 #define WIN32_LEAN_AND_MEAN
@@ -15,6 +15,8 @@ using namespace std;
 #include "VirtuaNESres.h"
 #include "Base/DebugOut.h"
 #include "App.h"
+#include "Win11Theme.h"
+#include "FileDialogHelper.h"
 #include "Base/Pathlib.h"
 #include "Plugin.h"
 
@@ -60,9 +62,9 @@ BYTE	CMainFrame::m_KeyBuf[256+64*8];
 BYTE	CMainFrame::m_KeyOld[256+64*8];
 BYTE	CMainFrame::m_KeyCnt[256*64*8];
 
-// ƒƒbƒZ[ƒWƒ}ƒbƒv
+// ï¿½ï¿½ï¿½bï¿½Zï¿½[ï¿½Wï¿½}ï¿½bï¿½v
 WND_MESSAGE_BEGIN(CMainFrame)
-// ƒƒbƒZ[ƒW
+// ï¿½ï¿½ï¿½bï¿½Zï¿½[ï¿½W
 WND_ON_MESSAGE( WM_CREATE,	OnCreate )
 WND_ON_MESSAGE( WM_CLOSE,	OnClose )
 WND_ON_MESSAGE( WM_DESTROY,	OnDestroy )
@@ -89,6 +91,8 @@ WND_ON_MESSAGE( WM_EXITSIZEMOVE, OnExitSizeMove )
 
 WND_ON_MESSAGE( WM_SETCURSOR,	OnSetCursor )
 WND_ON_MESSAGE( WM_TIMER,	OnTimer )
+WND_ON_MESSAGE( WM_DPICHANGED,	OnDpiChanged )
+WND_ON_MESSAGE( WM_SETTINGCHANGE, OnSettingChange )
 
 WND_ON_MESSAGE( WM_COPYDATA, OnCopyData )
 
@@ -103,7 +107,7 @@ WND_ON_MESSAGE( WM_NETPLAY_CLOSE, OnNetPlayClose )
 WND_ON_MESSAGE( WM_NETPLAY_ERROR, OnNetPlayError )
 WND_ON_MESSAGE( WM_VNS_CHATPOPUP, OnNetPlayChatPopup )
 
-// ƒRƒ}ƒ“ƒh
+// ï¿½Rï¿½}ï¿½ï¿½ï¿½h
 WND_COMMAND_BEGIN()
 WND_ON_COMMAND( ID_EXIT, OnExit )
 WND_ON_COMMAND( ID_HTMLHELP, OnHelp )
@@ -196,6 +200,8 @@ WND_ON_COMMAND_RANGE( ID_EXCTR_NONE, ID_EXCTR_END, OnEmuCommand )
 WND_ON_COMMAND_RANGE( ID_MUTE_0, ID_MUTE_F, OnEmuCommand )
 WND_ON_COMMAND_RANGE( ID_TURBOFILE_BANK0, ID_TURBOFILE_BANK3, OnEmuCommand )
 
+WND_ON_COMMAND_RANGE( ID_THEME_FOLLOW_SYSTEM, ID_THEME_DARK, OnThemeCommand )
+
 WND_ON_COMMAND_RANGE( ID_QUICKLOAD_SLOT0, ID_QUICKLOAD_SLOT9, OnStateCommand2 )
 WND_ON_COMMAND_RANGE( ID_QUICKSAVE_SLOT0, ID_QUICKSAVE_SLOT9, OnStateCommand2 )
 
@@ -204,10 +210,10 @@ WND_MESSAGE_END()
 
 BOOL	CMainFrame::Create( HWND hWndParent )
 {
-	// NESƒIƒuƒWƒFƒNƒg
+	// NESï¿½Iï¿½uï¿½Wï¿½Fï¿½Nï¿½g
 	Nes = NULL;
 
-	// ƒƒ“ƒo•Ï”
+	// ï¿½ï¿½ï¿½ï¿½ï¿½oï¿½Ïï¿½
 	m_hMenu = NULL;
 
 	WNDCLASSEX	wcl;
@@ -242,17 +248,17 @@ BOOL	CMainFrame::Create( HWND hWndParent )
 			hWndParent,
 			NULL,
 			CApp::GetInstance(),
-			(LPVOID)this		// This ‚ğ–„‚ß‚Şˆ×
+			(LPVOID)this		// This ï¿½ğ–„‚ßï¿½ï¿½Şˆï¿½
 		);
 	if( !hWnd ) {
 //		DEBUGOUT( "CreateWindow faild.\n" );
 		return	FALSE;
 	}
 
-	// ƒƒCƒ“ƒEƒCƒ“ƒhƒE‚Æ‚µ‚Ä“o˜^
+	// ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Æ‚ï¿½ï¿½Ä“oï¿½^
 	CApp::SetHWnd( hWnd );
 
-	// ƒXƒe[ƒgƒXƒƒbƒg
+	// ï¿½Xï¿½eï¿½[ï¿½gï¿½Xï¿½ï¿½ï¿½bï¿½g
 	m_nStateSlot = 0;
 
 	return	TRUE;
@@ -293,7 +299,7 @@ WNDMSG	CMainFrame::OnCreate( WNDMSGPARAM )
 		hResult = -1L;
 		return	TRUE;
 	}
-	// DirectDrawµÌß¼®İ‚Ìİ’è
+	// DirectDrawï¿½ï¿½ß¼ï¿½İ‚Ìİ’ï¿½
 	DirectDraw.SetFlipMode     ( Config.graphics.bSyncDraw );
 	DirectDraw.SetAspectMode   ( Config.graphics.bAspect );
 	DirectDraw.SetAllLineMode  ( Config.graphics.bAllLine );
@@ -307,59 +313,59 @@ WNDMSG	CMainFrame::OnCreate( WNDMSGPARAM )
 	DirectDraw.SetDoubleSize( Config.graphics.bDoubleSize );
 	DirectDraw.SetGraphicsFilter( Config.graphics.nGraphicsFilter );
 
-	// DirectDrawƒT[ƒtƒFƒX‚Ì\’z
+	// DirectDrawï¿½Tï¿½[ï¿½tï¿½Fï¿½Xï¿½Ì\ï¿½z
 	if( !DirectDraw.InitialSurface( FALSE ) ) {
 		hResult = -1L;
 		return	TRUE;
 	}
 
-	// ƒpƒŒƒbƒgƒtƒ@ƒCƒ‹‚Ìƒ[ƒh
+	// ï¿½pï¿½ï¿½ï¿½bï¿½gï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½h
 	if( Config.graphics.bPaletteFile ) {
 		string	pathstr = CPathlib::CreatePath( CApp::GetModulePath(), Config.graphics.szPaletteFile );
 		DirectDraw.SetPaletteFile( pathstr.c_str() );
 	}
 
-	// DirectSoundµÌß¼®İ‚Ìİ’è
+	// DirectSoundï¿½ï¿½ß¼ï¿½İ‚Ìİ’ï¿½
 	DirectSound.SetSamplingRate( Config.sound.nRate, Config.sound.nBits );
 	DirectSound.SetBufferSize( Config.sound.nBufferSize );
 
-	// ExtraSoundFile‚Ìƒ[ƒh
+	// ExtraSoundFileï¿½Ìƒï¿½ï¿½[ï¿½h
 	for( INT i = 0; i < ESF_FILE_MAX; i++ ) {
 		string	pathstr = CPathlib::CreatePath( CApp::GetModulePath(), Config.extsound.szExtSoundFile[i] );
 		DirectSound.LoadEsf( pathstr.c_str(), i );
 	}
 
-	// DirectInputµÌß¼®İ‚Ìİ’è
+	// DirectInputï¿½ï¿½ß¼ï¿½İ‚Ìİ’ï¿½
 	DirectInput.SetJoyAxisMode( Config.general.JoyAxisSetting );
 
-	// DirectSoundƒoƒbƒtƒ@‚Ì\’z
+	// DirectSoundï¿½oï¿½bï¿½tï¿½@ï¿½Ì\ï¿½z
 	if( !DirectSound.InitialBuffer() ) {
 		hResult = -1L;
 		return	TRUE;
 	}
 
-	// ƒpƒŒƒbƒgƒe[ƒuƒ‹‚ÌŒvZ
+	// ï¿½pï¿½ï¿½ï¿½bï¿½gï¿½eï¿½[ï¿½uï¿½ï¿½ï¿½ÌŒvï¿½Z
 	DirectDraw.CalcPaletteTable();
 
-	// ƒlƒbƒgƒvƒŒƒC
+	// ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½C
 	NetPlay.Initialize( m_hWnd );
 
-	// ƒƒjƒ…[‚Ìƒ[ƒh
+	// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½Ìƒï¿½ï¿½[ï¿½h
 	m_hMenu = CApp::LoadMenu( IDR_MENU );
 	CApp::SetMenu( m_hMenu );
 	::SetMenu( m_hWnd, m_hMenu );
-	m_bMenu = TRUE;		// ƒƒjƒ…[•\¦’†ƒtƒ‰ƒO
+	m_bMenu = TRUE;		// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½tï¿½ï¿½ï¿½O
 
-	// ƒƒjƒ…[‚ÉƒAƒNƒZƒ‰ƒŒ[ƒ^ƒL[–¼‚Ì’Ç‰Á
+	// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½ÉƒAï¿½Nï¿½Zï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½^ï¿½Lï¿½[ï¿½ï¿½ï¿½Ì’Ç‰ï¿½
 	OnRebuildMenu();
 
-	// ƒEƒCƒ“ƒhƒEˆÊ’u‚Ìİ’è
+	// ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Ê’uï¿½Ìİ’ï¿½
 	RECT	rc = Config.general.rcWindowPos;
 	if( !((rc.right-rc.left) <= 0 || (rc.bottom-rc.top) <= 0) ) {
 		if( (m_bZoomed = Config.general.bWindowZoom) ) {
 			CApp::SetCmdShow( SW_SHOWMAXIMIZED );
 		}
-		// •Û‘¶‚³‚ê‚Ä‚¢‚½ƒEƒCƒ“ƒhƒEƒTƒCƒY‚É‚·‚é
+		// ï¿½Û‘ï¿½ï¿½ï¿½ï¿½ï¿½Ä‚ï¿½ï¿½ï¿½ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Tï¿½Cï¿½Yï¿½É‚ï¿½ï¿½ï¿½
 		m_WindowRect = rc;
 		::SetWindowPos( m_hWnd, HWND_NOTOPMOST, rc.left, rc.top,
 				rc.right-rc.left, rc.bottom-rc.top, 0 );
@@ -376,21 +382,24 @@ WNDMSG	CMainFrame::OnCreate( WNDMSGPARAM )
 			if( zoom > 4 ) zoom = 4;
 			Config.general.nScreenZoom = zoom-1;
 		}
-		// ƒfƒtƒHƒ‹ƒgƒTƒCƒY‚ğ’²®‚·‚é
+		// ï¿½fï¿½tï¿½Hï¿½ï¿½ï¿½gï¿½Tï¿½Cï¿½Yï¿½ğ’²ï¿½ï¿½ï¿½ï¿½ï¿½
 		OnSetWindowSize();
 	}
 
-	// ƒEƒCƒ“ƒhƒEƒXƒ^ƒCƒ‹‚Ì•Û‘¶
+	// Win11: Mica + rounded corner + immersive dark title bar + dark HMENU
+	Win11Theme::ApplyWindowTheme(m_hWnd, true);
+
+	// ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Xï¿½^ï¿½Cï¿½ï¿½ï¿½Ì•Û‘ï¿½
 	m_StyleBackup   = ::GetWindowLong( m_hWnd, GWL_STYLE );
 	m_ExStyleBackup = ::GetWindowLong( m_hWnd, GWL_EXSTYLE );
 
-	// IMEg—p‹Ö~:D
+	// IMEï¿½gï¿½pï¿½Ö~:D
 	::ImmAssociateContext( m_hWnd, NULL );
 
-	// Drag&Drop‚Ì‹–‰Â
+	// Drag&Dropï¿½Ì‹ï¿½ï¿½ï¿½
 	::DragAcceptFiles( m_hWnd, TRUE );
 
-	// ƒtƒ‰ƒO—Ş
+	// ï¿½tï¿½ï¿½ï¿½Oï¿½ï¿½
 	m_bActivate = TRUE;
 	m_bActivateApp = TRUE;
 	m_bForcus = TRUE;
@@ -436,47 +445,47 @@ WNDMSG	CMainFrame::OnClose( WNDMSGPARAM )
 {
 //	DEBUGOUT( "CMainFrame::OnClose\n" );
 
-	// ƒlƒbƒgƒvƒŒƒC
+	// ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½C
 	NetPlay.Release();
 
-	// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“I—¹
+	// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½
 	Emu.Stop();
 	DELETEPTR( Nes );
 
-	// ƒL[ƒXƒŒƒbƒhI—¹
+	// ï¿½Lï¿½[ï¿½Xï¿½ï¿½ï¿½bï¿½hï¿½Iï¿½ï¿½
 	m_bKeyThreadExit = TRUE;
 
-	// ƒ^ƒCƒ}[‚ÌI—¹
+	// ï¿½^ï¿½Cï¿½}ï¿½[ï¿½ÌIï¿½ï¿½
 	::KillTimer( m_hWnd, m_uTimerID );
 //	::KillTimer( m_hWnd, m_uKeyTimerID );
 	m_uTimerID = 0;
 	m_uKeyTimerID = 0;
 
-	// ƒEƒCƒ“ƒhƒE”jŠü
+	// ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½jï¿½ï¿½
 	::DestroyWindow( m_hWnd );
 
-	// ƒT[ƒ`ƒ_ƒCƒAƒƒOI—¹
+	// ï¿½Tï¿½[ï¿½`ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_SearchDlg.Destroy();
 
-	// ƒ‰ƒ“ƒ`ƒƒ[I—¹
+	// ï¿½ï¿½ï¿½ï¿½ï¿½`ï¿½ï¿½ï¿½[ï¿½Iï¿½ï¿½
 	m_LauncherDlg.Destroy();
 
-	// ƒ`ƒƒƒbƒgI—¹
+	// ï¿½`ï¿½ï¿½ï¿½bï¿½gï¿½Iï¿½ï¿½
 	m_ChatDlg.Destroy();
 
-	// ƒpƒ^[ƒ“ƒrƒ…ƒAI—¹
+	// ï¿½pï¿½^ï¿½[ï¿½ï¿½ï¿½rï¿½ï¿½ï¿½Aï¿½Iï¿½ï¿½
 	m_PatternView.Destroy();
 	m_NameTableView.Destroy();
 	m_PaletteView.Destroy();
 	m_MemoryView.Destroy();
 
-	// ƒo[ƒR[ƒh“ü—Íƒ_ƒCƒAƒƒOI—¹
+	// ï¿½oï¿½[ï¿½Rï¿½[ï¿½hï¿½ï¿½ï¿½Íƒ_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_DatachBarcodeDlg.Destroy();
 
-	// ƒpƒŒƒbƒg•ÒW‚ÌI—¹
+	// ï¿½pï¿½ï¿½ï¿½bï¿½gï¿½ÒWï¿½ÌIï¿½ï¿½
 	m_PaletteEdit.Destroy();
 
-	// ƒEƒCƒ“ƒhƒEˆÊ’u‚Ì•Û‘¶
+	// ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Ê’uï¿½Ì•Û‘ï¿½
 	Config.general.bWindowZoom = m_bZoomed;
 	Config.general.rcWindowPos = m_WindowRect;
 
@@ -497,7 +506,7 @@ WNDMSG	CMainFrame::OnGetMinMaxInfo( WNDMSGPARAM )
 {
 	MINMAXINFO* lpMMI = (MINMAXINFO*)lParam;
 
-	// Å¬ƒTƒCƒY‚¾‚¯
+	// ï¿½Åï¿½ï¿½Tï¿½Cï¿½Yï¿½ï¿½ï¿½ï¿½
 	lpMMI->ptMinTrackSize.x = 128;
 	lpMMI->ptMinTrackSize.y = 128;
 //	lpMMI->ptMaxTrackSize.x = 65535;
@@ -515,21 +524,21 @@ WNDMSG	CMainFrame::OnActivate( WNDMSGPARAM )
 		if( m_bActivate ) {
 //		DEBUGOUT( "Inactivate.\n" );
 			m_bActivate = FALSE;
-			// ƒoƒbƒNƒOƒ‰ƒEƒ“ƒh“®ìON‚©ƒlƒbƒgƒvƒŒƒC’†‚Íƒ|[ƒY‚µ‚È‚¢
+			// ï¿½oï¿½bï¿½Nï¿½Oï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ONï¿½ï¿½ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Íƒ|ï¿½[ï¿½Yï¿½ï¿½ï¿½È‚ï¿½
 			if( !(Config.emulator.bBackground || NetPlay.IsConnect()) ) {
 				Emu.Pause();
 			}
 		}
-		// DirectInput–³Œø‰»
+		// DirectInputï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 		DirectInput.Unacquire();
 	} else if( !lParam ) {
 //		DEBUGOUT( "Activate.\n" );
 		m_bActivate = TRUE;
-		// ƒoƒbƒNƒOƒ‰ƒEƒ“ƒh“®ìON‚©ƒlƒbƒgƒvƒŒƒC’†‚ÍƒŒƒWƒ…[ƒ€‚µ‚È‚¢
+		// ï¿½oï¿½bï¿½Nï¿½Oï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ONï¿½ï¿½ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Íƒï¿½ï¿½Wï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½
 		if( !(Config.emulator.bBackground || NetPlay.IsConnect()) ) {
 			Emu.Resume();
 		}
-		// DirectInput—LŒø
+		// DirectInputï¿½Lï¿½ï¿½
 		DirectInput.Acquire();
 	}
 #else
@@ -559,7 +568,7 @@ WNDMSG	CMainFrame::OnActivateApp( WNDMSGPARAM )
 	if( (BOOL)wParam ) {
 //		DEBUGOUT( "CMainFrame::OnActivateApp:Active\n" );
 		m_bActivateApp = TRUE;
-		// ƒoƒbƒNƒOƒ‰ƒEƒ“ƒh“®ìON‚©ƒlƒbƒgƒvƒŒƒC’†‚ÍƒŒƒWƒ…[ƒ€‚µ‚È‚¢
+		// ï¿½oï¿½bï¿½Nï¿½Oï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ONï¿½ï¿½ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Íƒï¿½ï¿½Wï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½
 		if( !(Config.emulator.bBackground || NetPlay.IsConnect()) ) {
 			Emu.Resume();
 		}
@@ -568,7 +577,7 @@ WNDMSG	CMainFrame::OnActivateApp( WNDMSGPARAM )
 //		DEBUGOUT( "CMainFrame::OnActivateApp:Inactive\n" );
 		if( m_bActivateApp ) {
 			m_bActivateApp = FALSE;
-			// ƒoƒbƒNƒOƒ‰ƒEƒ“ƒh“®ìON‚©ƒlƒbƒgƒvƒŒƒC’†‚Íƒ|[ƒY‚µ‚È‚¢
+			// ï¿½oï¿½bï¿½Nï¿½Oï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ONï¿½ï¿½ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Íƒ|ï¿½[ï¿½Yï¿½ï¿½ï¿½È‚ï¿½
 			if( !(Config.emulator.bBackground || NetPlay.IsConnect()) ) {
 				Emu.Pause();
 			}
@@ -581,7 +590,7 @@ WNDMSG	CMainFrame::OnActivateApp( WNDMSGPARAM )
 		m_bActivateApp = TRUE;
 		if( !m_bActivate ) {
 			m_bActivate = TRUE;
-			// ƒoƒbƒNƒOƒ‰ƒEƒ“ƒh“®ìON‚©ƒlƒbƒgƒvƒŒƒC’†‚ÍƒŒƒWƒ…[ƒ€‚µ‚È‚¢
+			// ï¿½oï¿½bï¿½Nï¿½Oï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ONï¿½ï¿½ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Íƒï¿½ï¿½Wï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½
 			if( !(Config.emulator.bBackground || NetPlay.IsConnect()) ) {
 				Emu.Resume();
 			}
@@ -592,7 +601,7 @@ WNDMSG	CMainFrame::OnActivateApp( WNDMSGPARAM )
 		m_bActivateApp = FALSE;
 		if( m_bActivate ) {
 			m_bActivate = FALSE;
-			// ƒoƒbƒNƒOƒ‰ƒEƒ“ƒh“®ìON‚©ƒlƒbƒgƒvƒŒƒC’†‚Íƒ|[ƒY‚µ‚È‚¢
+			// ï¿½oï¿½bï¿½Nï¿½Oï¿½ï¿½ï¿½Eï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½ONï¿½ï¿½ï¿½lï¿½bï¿½gï¿½vï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½Íƒ|ï¿½[ï¿½Yï¿½ï¿½ï¿½È‚ï¿½
 			if( !(Config.emulator.bBackground || NetPlay.IsConnect()) ) {
 				Emu.Pause();
 			}
@@ -733,16 +742,16 @@ WNDMSG	CMainFrame::OnDisplayChange( WNDMSGPARAM )
 {
 //	DEBUGOUT( "CMainFrame::OnDisplayChange\n" );
 
-	// ƒtƒ‹ƒXƒNƒŠ[ƒ“‚È‚ç‚Î©•ª‚Åƒ`ƒFƒ“ƒW’†‚à‚µ‚­‚ÍALT+TABØ‚è‘Ö‚¦’†
+	// ï¿½tï¿½ï¿½ï¿½Xï¿½Nï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½È‚ï¿½Îï¿½ï¿½ï¿½ï¿½Åƒ`ï¿½Fï¿½ï¿½ï¿½Wï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ALT+TABï¿½Ø‚ï¿½Ö‚ï¿½ï¿½ï¿½
 	if( !Config.general.bScreenMode ) {
-		// ŠëŒ¯‚È‚Ì‚ÅƒXƒŒƒbƒh‚ğƒ|[ƒY
+		// ï¿½ëŒ¯ï¿½È‚Ì‚ÅƒXï¿½ï¿½ï¿½bï¿½hï¿½ï¿½ï¿½|ï¿½[ï¿½Y
 		Emu.Pause();
 		DirectDraw.OnChangeDisplayMode();
 
-		// Ä•`‰æ
+		// ï¿½Ä•`ï¿½ï¿½
 		::InvalidateRect( m_hWnd, NULL, TRUE );
 
-		// ƒXƒŒƒbƒh‚ğƒŒƒWƒ…[ƒ€
+		// ï¿½Xï¿½ï¿½ï¿½bï¿½hï¿½ï¿½ï¿½ï¿½ï¿½Wï¿½ï¿½ï¿½[ï¿½ï¿½
 		Emu.Resume();
 	}
 
@@ -767,7 +776,7 @@ WNDMSG	CMainFrame::OnQueryNewPalette( WNDMSGPARAM )
 WNDMSG	CMainFrame::OnMenuChar( WNDMSGPARAM )
 {
 //	DEBUGOUT( "CMainFrame::OnMenuChar\n" );
-	// ƒLƒ“ƒLƒ“‚¤‚é‚³‚¢‚©‚ç•Â‚¶‚éc‚Æ‰R‚ğ‚Â‚­
+	// ï¿½Lï¿½ï¿½ï¿½Lï¿½ï¿½ï¿½ï¿½ï¿½é‚³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Â‚ï¿½ï¿½ï¿½cï¿½Æ‰Rï¿½ï¿½ï¿½Â‚ï¿½
 	hResult = MAKELONG(0,MNC_CLOSE);
 	return	TRUE;
 }
@@ -788,15 +797,15 @@ WNDMSG	CMainFrame::OnKeyDown( WNDMSGPARAM )
 
 WNDMSG	CMainFrame::OnSize( WNDMSGPARAM )
 {
-	// Å‘å‰»•\¦“™
-	// WM_SYSCOMMAND‚Å‚à—Ç‚¢‚Ì‚¾‚ªCƒLƒƒƒvƒVƒ‡ƒ“‚ğƒ_ƒuƒ‹ƒNƒŠƒbƒN‚µ‚½‚Æ‚«‚É—ˆ‚È‚¢‚Ì‚Å...
+	// ï¿½Å‘å‰»ï¿½\ï¿½ï¿½ï¿½ï¿½
+	// WM_SYSCOMMANDï¿½Å‚ï¿½ï¿½Ç‚ï¿½ï¿½Ì‚ï¿½ï¿½ï¿½ï¿½Cï¿½Lï¿½ï¿½ï¿½vï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½uï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½bï¿½Nï¿½ï¿½ï¿½ï¿½ï¿½Æ‚ï¿½ï¿½É—ï¿½ï¿½È‚ï¿½ï¿½Ì‚ï¿½...
 	switch( wParam ) {
 		case	SIZE_MAXIMIZED:
 			m_bZoomed = TRUE;
 			{
 			WINDOWPLACEMENT wpl;
 			::GetWindowPlacement( m_hWnd, &wpl );
-			m_WindowRect = wpl.rcNormalPosition;	// Œ³‚ÌˆÊ’u‚ğƒRƒs[
+			m_WindowRect = wpl.rcNormalPosition;	// ï¿½ï¿½ï¿½ÌˆÊ’uï¿½ï¿½ï¿½Rï¿½sï¿½[
 			}
 			break;
 		case	SIZE_RESTORED:
@@ -811,15 +820,15 @@ WNDMSG	CMainFrame::OnSize( WNDMSGPARAM )
 
 WNDMSG	CMainFrame::OnSysCommand( WNDMSGPARAM )
 {
-	// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“’†‚Ì‚İ
+	// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ï¿½
 	if( Emu.IsRunning() ) {
-		// ƒXƒNƒŠ[ƒ“ƒZ[ƒo[‚Ì‹N“®‚Ì—}~
+		// ï¿½Xï¿½Nï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Zï¿½[ï¿½oï¿½[ï¿½Ì‹Nï¿½ï¿½ï¿½Ì—}ï¿½~
 		if( wParam == SC_SCREENSAVE ) {
 //			DEBUGOUT( "CMainFrame::OnSysCommand  SC_SCREENSAVE\n" );
 			hResult = 1L;
 			return	TRUE;
 		}
-		// ƒfƒBƒXƒvƒŒƒC“dŒ¹ƒIƒt‚Ì—}~
+		// ï¿½fï¿½Bï¿½Xï¿½vï¿½ï¿½ï¿½Cï¿½dï¿½ï¿½ï¿½Iï¿½tï¿½Ì—}ï¿½~
 		if( wParam == SC_MONITORPOWER ) {
 //			DEBUGOUT( "CMainFrame::OnSysCommand  SC_MONITORPOWER\n" );
 			hResult = 1L;
@@ -876,7 +885,7 @@ WNDMSG	CMainFrame::OnTimer( WNDMSGPARAM )
 //	DEBUGOUT( "CMainFrame::OnTimer bCursor=%s bForcus=%s\n", m_bCursor?"TRUE":"FALSE", m_bForcus?"TRUE":"FALSE" );
 
 	if( wParam == 0x0001 ) {
-	// ƒ}ƒEƒXƒJ[ƒ\ƒ‹—pƒ^ƒCƒ}[
+	// ï¿½}ï¿½Eï¿½Xï¿½Jï¿½[ï¿½\ï¿½ï¿½ï¿½pï¿½^ï¿½Cï¿½}ï¿½[
 		RECT	rc;
 		POINT	pt;
 		::GetWindowRect( m_hWnd, &rc );
@@ -890,13 +899,57 @@ WNDMSG	CMainFrame::OnTimer( WNDMSGPARAM )
 			}
 		}
 	} else if( wParam == 0x0100 ) {
-	// ƒL[ƒ`ƒFƒbƒN—pƒ^ƒCƒ}[
-		// ƒAƒNƒeƒBƒuƒEƒCƒ“ƒhƒE‚Å‚È‚¢‚âƒ_ƒCƒAƒƒO“™‚ªo‚Ä‚¢‚é‚ÍƒLƒƒƒ“ƒZƒ‹
+	// ï¿½Lï¿½[ï¿½`ï¿½Fï¿½bï¿½Nï¿½pï¿½^ï¿½Cï¿½}ï¿½[
+		// ï¿½Aï¿½Nï¿½eï¿½Bï¿½uï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½Å‚È‚ï¿½ï¿½ï¿½ï¿½ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ï¿½oï¿½Ä‚ï¿½ï¿½éï¿½ÍƒLï¿½ï¿½ï¿½ï¿½ï¿½Zï¿½ï¿½
 ////		if( m_bActivate && m_bKeyEnable )
 ////		if( m_bKeyEnable )
 //			OnKeyControl();
 	}
 
+	return	FALSE;
+}
+
+WNDMSG	CMainFrame::OnDpiChanged( WNDMSGPARAM )
+{
+	// PerMonitorV2: lParam points to suggested new window rect
+	RECT* const prcNew = (RECT*)lParam;
+	if( prcNew ) {
+		::SetWindowPos(m_hWnd, nullptr, prcNew->left, prcNew->top,
+			prcNew->right - prcNew->left, prcNew->bottom - prcNew->top,
+			SWP_NOZORDER | SWP_NOACTIVATE);
+	}
+	// Refresh Mica / dark title bar after DPI move
+	Win11Theme::ApplyWindowTheme(m_hWnd, true);
+	// Keep m_WindowRect in sync for config save
+	::GetWindowRect(m_hWnd, &m_WindowRect);
+	hResult = 0;
+	return	TRUE;
+}
+
+WNDMSG	CMainFrame::OnSettingChange( WNDMSGPARAM )
+{
+	// System theme switch (light/dark) broadcasts WM_SETTINGCHANGE with "ImmersiveColorSet"
+	if( lParam ) {
+		LPCWSTR psz = (LPCWSTR)lParam;
+		// lParam may be ANSI in MBCS build; check both
+		// Try wide
+		if( psz && wcsstr((LPCWSTR)lParam, L"ImmersiveColorSet") ) {
+			Win11Theme::RefreshTitleBarTheme(m_hWnd);
+			Win11Theme::RefreshAllWindows();
+			::InvalidateRect(m_hWnd, nullptr, TRUE);
+			// Refresh menu bar
+			::DrawMenuBar(m_hWnd);
+		} else {
+			// ANSI fallback
+			LPCSTR pszA = (LPCSTR)lParam;
+			if( pszA && strstr(pszA, "ImmersiveColorSet") ) {
+				Win11Theme::RefreshTitleBarTheme(m_hWnd);
+				Win11Theme::RefreshAllWindows();
+				::InvalidateRect(m_hWnd, nullptr, TRUE);
+				::DrawMenuBar(m_hWnd);
+			}
+		}
+	}
 	return	FALSE;
 }
 
@@ -915,29 +968,29 @@ WNDMSG	CMainFrame::OnErrorMessage( WNDMSGPARAM )
 {
 //	DEBUGOUT( "CMainFrame::OnErrorMessage\n" );
 
-	// ƒ`ƒƒƒbƒgI—¹
+	// ï¿½`ï¿½ï¿½ï¿½bï¿½gï¿½Iï¿½ï¿½
 	m_ChatDlg.Destroy();
 
-	// ƒT[ƒ`ƒ_ƒCƒAƒƒOI—¹
+	// ï¿½Tï¿½[ï¿½`ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_SearchDlg.Destroy();
 
-	// ƒpƒ^[ƒ“ƒrƒ…ƒAI—¹
+	// ï¿½pï¿½^ï¿½[ï¿½ï¿½ï¿½rï¿½ï¿½ï¿½Aï¿½Iï¿½ï¿½
 	m_PatternView.Destroy();
 	m_NameTableView.Destroy();
 	m_PaletteView.Destroy();
 	m_MemoryView.Destroy();
 
-	// ƒo[ƒR[ƒh“ü—Íƒ_ƒCƒAƒƒOI—¹
+	// ï¿½oï¿½[ï¿½Rï¿½[ï¿½hï¿½ï¿½ï¿½Íƒ_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_DatachBarcodeDlg.Destroy();
 
-	// NetPlayØ’f
+	// NetPlayï¿½Ø’f
 	NetPlay.Disconnect();
 
-	// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“I—¹
+	// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½
 	Emu.Stop();
 	DELETEPTR( Nes );
 
-	// ƒLƒƒƒvƒVƒ‡ƒ“‚ğ•Ï‚¦‚é
+	// ï¿½Lï¿½ï¿½ï¿½vï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚ï¿½ï¿½ï¿½
 	::SetWindowText( m_hWnd, VIRTUANES_CAPTION );
 
 	if( Config.general.bScreenMode ) {
@@ -967,7 +1020,7 @@ WNDCMD	CMainFrame::OnHelp( WNDCMDPARAM )
 
 	string	sHelp = CPathlib::MakePath( CApp::GetModulePath(), "virtuanes.chm" );
 
-	// –Ê“|‚È‚ñ‚ÅShellExecute‚Å‘ã—p
+	// ï¿½Ê“|ï¿½È‚ï¿½ï¿½ShellExecuteï¿½Å‘ï¿½p
 	::ShellExecute( HWND_DESKTOP, "open", sHelp.c_str(), NULL, NULL, SW_SHOWNORMAL );
 //	::HtmlHelp( m_hWnd, "virtuanes.chm", HH_DISPLAY_TOPIC, NULL ); 
 }
@@ -1040,29 +1093,29 @@ WNDCMD	CMainFrame::OnFileClose( WNDCMDPARAM )
 {
 //	DEBUGOUT( "CMainFrame::OnFileClose\n" );
 
-	// ƒ`ƒƒƒbƒgI—¹
+	// ï¿½`ï¿½ï¿½ï¿½bï¿½gï¿½Iï¿½ï¿½
 	m_ChatDlg.Destroy();
 
-	// ƒT[ƒ`ƒ_ƒCƒAƒƒOI—¹
+	// ï¿½Tï¿½[ï¿½`ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_SearchDlg.Destroy();
 
-	// ƒpƒ^[ƒ“ƒrƒ…ƒAI—¹
+	// ï¿½pï¿½^ï¿½[ï¿½ï¿½ï¿½rï¿½ï¿½ï¿½Aï¿½Iï¿½ï¿½
 	m_PatternView.Destroy();
 	m_NameTableView.Destroy();
 	m_PaletteView.Destroy();
 	m_MemoryView.Destroy();
 
-	// ƒo[ƒR[ƒh“ü—Íƒ_ƒCƒAƒƒOI—¹
+	// ï¿½oï¿½[ï¿½Rï¿½[ï¿½hï¿½ï¿½ï¿½Íƒ_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_DatachBarcodeDlg.Destroy();
 
 	if( Emu.IsRunning() ) {
 		Emu.Stop();
 		DELETEPTR( Nes );
 
-		// ƒLƒƒƒvƒVƒ‡ƒ“‚ğ•Ï‚¦‚é
+		// ï¿½Lï¿½ï¿½ï¿½vï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚ï¿½ï¿½ï¿½
 		::SetWindowText( m_hWnd, VIRTUANES_CAPTION );
 
-		// Ä•`‰æ
+		// ï¿½Ä•`ï¿½ï¿½
 		::InvalidateRect( m_hWnd, NULL, TRUE );
 	}
 
@@ -1134,7 +1187,7 @@ WNDMSG	CMainFrame::OnNetPlayChatPopup( WNDMSGPARAM )
 		} else {
 			DirectDraw.SetFullScreenGDI( TRUE );
 		}
-		// ƒ_ƒCƒAƒƒO‚ª‰æ–ÊŠO‚È‚ç‚Î’†‰›‚ÉˆÚ“®‚·‚é:)
+		// ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ÊŠOï¿½È‚ï¿½Î’ï¿½ï¿½ï¿½ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½:)
 		RECT	rcParent, rc;
 		::GetWindowRect( m_hWnd, &rcParent );
 		::GetWindowRect( m_ChatDlg.m_hWnd, &rc );
@@ -1223,7 +1276,7 @@ WNDMSG	CMainFrame::OnDropFiles( WNDMSGPARAM )
 
 	INT	ret;
 	if( (ret = ROM::IsRomFile( szFile )) >= 0 ) {
-DEBUGOUT( "ROMƒtƒ@ƒCƒ‹ CHK=%d\n", ret );
+DEBUGOUT( "ROMï¿½tï¿½@ï¿½Cï¿½ï¿½ CHK=%d\n", ret );
 		if( ret == IDS_ERROR_ILLEGALHEADER ) {
 			if( ::MessageBox( m_hWnd, CApp::GetErrorString(ret), "VirtuaNES", MB_ICONWARNING|MB_YESNO ) != IDYES )
 				return	TRUE;
@@ -1238,7 +1291,7 @@ DEBUGOUT( "ROMƒtƒ@ƒCƒ‹ CHK=%d\n", ret );
 
 	if( Emu.IsRunning() && !NetPlay.IsConnect() ) {
 		if( (ret = NES::IsStateFile( szFile, Nes->rom )) >= 0 ) {
-DEBUGOUT( "ƒXƒe[ƒgƒtƒ@ƒCƒ‹ CHK=%d\n", ret );
+DEBUGOUT( "ï¿½Xï¿½eï¿½[ï¿½gï¿½tï¿½@ï¿½Cï¿½ï¿½ CHK=%d\n", ret );
 			if( ret == IDS_ERROR_ILLEGALSTATECRC ) {
 				if( Config.emulator.bCrcCheck ) {
 					if( ::MessageBox( m_hWnd, CApp::GetErrorString(ret), "VirtuaNES", MB_ICONWARNING|MB_YESNO ) != IDYES )
@@ -1248,7 +1301,7 @@ DEBUGOUT( "ƒXƒe[ƒgƒtƒ@ƒCƒ‹ CHK=%d\n", ret );
 			Emu.EventParam2( CEmuThread::EV_STATE_LOAD, (LONG_PTR)szFile, -1 );
 		} else
 		if( (ret = NES::IsMovieFile( szFile, Nes->rom )) >= 0 ) {
-DEBUGOUT( "ƒ€[ƒr[ƒtƒ@ƒCƒ‹ CHK=%d\n", ret );
+DEBUGOUT( "ï¿½ï¿½ï¿½[ï¿½rï¿½[ï¿½tï¿½@ï¿½Cï¿½ï¿½ CHK=%d\n", ret );
 			if( ret == IDS_ERROR_ILLEGALMOVIEOLD ) {
 				::MessageBox( m_hWnd, CApp::GetErrorString(ret), "VirtuaNES", MB_ICONHAND|MB_OK );
 				return	TRUE;
@@ -1274,19 +1327,19 @@ DEBUGOUT( "ƒ€[ƒr[ƒtƒ@ƒCƒ‹ CHK=%d\n", ret );
 
 void	CMainFrame::OnEmulationStart( LPCSTR szFile, BOOL bChecked )
 {
-	// ƒT[ƒ`ƒ_ƒCƒAƒƒOI—¹
+	// ï¿½Tï¿½[ï¿½`ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_SearchDlg.Destroy();
 
-	// ƒo[ƒR[ƒh“ü—Íƒ_ƒCƒAƒƒOI—¹
+	// ï¿½oï¿½[ï¿½Rï¿½[ï¿½hï¿½ï¿½ï¿½Íƒ_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Iï¿½ï¿½
 	m_DatachBarcodeDlg.Destroy();
 
-	// ƒpƒ^[ƒ“ƒrƒ…ƒAI—¹
+	// ï¿½pï¿½^ï¿½[ï¿½ï¿½ï¿½rï¿½ï¿½ï¿½Aï¿½Iï¿½ï¿½
 //	m_PatternView.Destroy();
 //	m_NameTableView.Destroy();
 //	m_PaletteView.Destroy();
 //	m_MemoryView.Destroy();
 
-	// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“I—¹
+	// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½
 //	Emu.Stop();
 //	DELETEPTR( Nes );
 
@@ -1294,9 +1347,9 @@ void	CMainFrame::OnEmulationStart( LPCSTR szFile, BOOL bChecked )
 		if( !bChecked ) {
 			INT	ret;
 			if( (ret = ROM::IsRomFile( szFile )) != 0 ) {
-				// ’v–½“I‚ÈƒGƒ‰[
+				// ï¿½vï¿½ï¿½ï¿½Iï¿½ÈƒGï¿½ï¿½ï¿½[
 				if( ret == IDS_ERROR_OPEN ) {
-					// xxx ƒtƒ@ƒCƒ‹‚ğŠJ‚¯‚Ü‚¹‚ñ
+					// xxx ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½Jï¿½ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½
 					::wsprintf( szErrorString, CApp::GetErrorString(ret), szFile );
 					throw	szErrorString;
 				}
@@ -1307,7 +1360,7 @@ void	CMainFrame::OnEmulationStart( LPCSTR szFile, BOOL bChecked )
 					throw	CApp::GetErrorString(ret);
 				}
 
-				// YES/NOƒ`ƒFƒbƒN
+				// YES/NOï¿½`ï¿½Fï¿½bï¿½N
 				if( ret == IDS_ERROR_ILLEGALHEADER ) {
 					if( ::MessageBox( m_hWnd, CApp::GetErrorString(ret), "VirtuaNES", MB_ICONWARNING|MB_YESNO ) != IDYES )
 						return;
@@ -1317,7 +1370,7 @@ void	CMainFrame::OnEmulationStart( LPCSTR szFile, BOOL bChecked )
 			}
 		}
 
-		// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“I—¹
+		// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Iï¿½ï¿½
 		Emu.Stop();
 		DELETEPTR( Nes );
 
@@ -1333,17 +1386,17 @@ void	CMainFrame::OnEmulationStart( LPCSTR szFile, BOOL bChecked )
 				}
 			}
 
-			// ƒLƒƒƒvƒVƒ‡ƒ“‚ğ•Ï‚¦‚é
+			// ï¿½Lï¿½ï¿½ï¿½vï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï‚ï¿½ï¿½ï¿½
 			{
 			string	str = VIRTUANES_CAPTION;
 				str = str + " - " + Nes->rom->GetRomName();
 				::SetWindowText( m_hWnd, str.c_str() );
 			}
 
-			// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“ƒXƒŒƒbƒhƒXƒ^[ƒg
+			// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½Xï¿½ï¿½ï¿½bï¿½hï¿½Xï¿½^ï¿½[ï¿½g
 			Emu.Start( m_hWnd, Nes );
 		} else {
-			// xxx ƒtƒ@ƒCƒ‹‚ğŠJ‚¯‚Ü‚¹‚ñ
+			// xxx ï¿½tï¿½@ï¿½Cï¿½ï¿½ï¿½ï¿½ï¿½Jï¿½ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½
 			LPCSTR	szErrStr = CApp::GetErrorString( IDS_ERROR_OPEN );
 			sprintf( szErrorString, szErrStr, szFile );
 			throw	szErrorString;
@@ -1353,7 +1406,7 @@ void	CMainFrame::OnEmulationStart( LPCSTR szFile, BOOL bChecked )
 		PostMessage( m_hWnd, WM_VNS_ERRORMSG, 0, (LPARAM)szErrorString );
 #ifndef	_DEBUG
 	} catch(...) {
-		// •s–¾‚ÈƒGƒ‰[‚ª”­¶‚µ‚Ü‚µ‚½
+		// ï¿½sï¿½ï¿½ï¿½ÈƒGï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü‚ï¿½ï¿½ï¿½
 		::strcpy( szErrorString, CApp::GetErrorString( IDS_ERROR_UNKNOWN ) );
 		PostMessage( m_hWnd, WM_VNS_ERRORMSG, 0, (LPARAM)szErrorString );
 #endif
@@ -1369,7 +1422,7 @@ WNDCMD	CMainFrame::OnRomInfo( WNDCMDPARAM )
 
 	CRomInfoDlg dlg;
 
-	// ƒƒ“ƒo‚Ìİ’è
+	// ï¿½ï¿½ï¿½ï¿½ï¿½oï¿½Ìİ’ï¿½
 	::strcpy( dlg.m_szName, Nes->rom->GetRomName() );
 	dlg.m_nMapper = Nes->rom->GetMapperNo();
 	dlg.m_nPRG    = Nes->rom->GetPROM_SIZE();
@@ -1401,10 +1454,10 @@ WNDCMD	CMainFrame::OnWaveRecord( WNDCMDPARAM )
 		return;
 
 	if( Emu.IsWaveRecord() ) {
-	// ˜^‰¹’†‚¾‚Á‚½‚ç~‚ß‚é
+	// ï¿½^ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½~ï¿½ß‚ï¿½
 		Emu.Event( CEmuThread::EV_WAVEREC_STOP );
 	} else {
-	// ‰‚ß‚Ä‚È‚ç
+	// ï¿½ï¿½ï¿½ß‚Ä‚È‚ï¿½
 		string	pathstr, tempstr;
 		if( Config.path.bWavePath ) {
 			pathstr = CPathlib::CreatePath( CApp::GetModulePath(), Config.path.szWavePath );
@@ -1460,7 +1513,7 @@ WNDCMD	CMainFrame::OnLauncher( WNDCMDPARAM )
 		} else {
 			DirectDraw.SetFullScreenGDI( TRUE );
 		}
-		// ƒ_ƒCƒAƒƒO‚ğ’†‰›‚ÉˆÚ“®‚·‚é:)
+		// ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ğ’†‰ï¿½ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½:)
 		RECT	rcParent, rc;
 		::GetWindowRect( m_hWnd, &rcParent );
 		::GetWindowRect( m_LauncherDlg.m_hWnd, &rc );
@@ -1533,7 +1586,7 @@ WNDCMD	CMainFrame::OnNetPlayChat( WNDCMDPARAM )
 		} else {
 			DirectDraw.SetFullScreenGDI( TRUE );
 		}
-		// ƒ_ƒCƒAƒƒO‚ª‰æ–ÊŠO‚È‚ç‚Î’†‰›‚ÉˆÚ“®‚·‚é:)
+		// ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ï¿½ï¿½ï¿½ÊŠOï¿½È‚ï¿½Î’ï¿½ï¿½ï¿½ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½:)
 		RECT	rcParent, rc;
 		::GetWindowRect( m_hWnd, &rcParent );
 		::GetWindowRect( m_ChatDlg.m_hWnd, &rc );
@@ -1570,7 +1623,7 @@ WNDCMD	CMainFrame::OnSearch( WNDCMDPARAM )
 		} else {
 			DirectDraw.SetFullScreenGDI( TRUE );
 		}
-		// ƒ_ƒCƒAƒƒO‚ğ’†‰›‚ÉˆÚ“®‚·‚é:)
+		// ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ğ’†‰ï¿½ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½:)
 		RECT	rcParent, rc;
 		::GetWindowRect( m_hWnd, &rcParent );
 		::GetWindowRect( m_SearchDlg.m_hWnd, &rc );
@@ -1685,7 +1738,7 @@ WNDCMD	CMainFrame::OnDatachBacode( WNDCMDPARAM )
 		} else {
 			DirectDraw.SetFullScreenGDI( TRUE );
 		}
-		// ƒ_ƒCƒAƒƒO‚ğ’†‰›‚ÉˆÚ“®‚·‚é:)
+		// ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ğ’†‰ï¿½ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½:)
 		RECT	rcParent, rc;
 		::GetWindowRect( m_hWnd, &rcParent );
 		::GetWindowRect( m_DatachBarcodeDlg.m_hWnd, &rc );
@@ -1726,7 +1779,7 @@ WNDCMD	CMainFrame::OnGraphicsCfg( WNDCMDPARAM )
 	if( dlg.DoModal( m_hWnd ) == IDOK ) {
 		Emu.Pause();
 
-		// ƒT[ƒtƒFƒX‚ğƒŠƒrƒ‹ƒh‚·‚é•K—v‚ª‚ ‚é‚©‚Ìƒ`ƒFƒbƒN
+		// ï¿½Tï¿½[ï¿½tï¿½Fï¿½Xï¿½ï¿½ï¿½ï¿½ï¿½rï¿½ï¿½ï¿½hï¿½ï¿½ï¿½ï¿½Kï¿½vï¿½ï¿½ï¿½ï¿½ï¿½é‚©ï¿½Ìƒ`ï¿½Fï¿½bï¿½N
 		BOOL	bRebuildDirectDraw = FALSE;
 		BOOL	bRebuildSurface = FALSE;
 		BOOL	bMenuOFF = FALSE;
@@ -1736,7 +1789,7 @@ WNDCMD	CMainFrame::OnGraphicsCfg( WNDCMDPARAM )
 		if( DirectDraw.GetSystemMemory() != Config.graphics.bSystemMemory )
 			bRebuildSurface = TRUE;
 
-		// DirectDrawµÌß¼®İ‚Ìİ’è
+		// DirectDrawï¿½ï¿½ß¼ï¿½İ‚Ìİ’ï¿½
 		DirectDraw.SetFlipMode     ( Config.graphics.bSyncDraw );
 		DirectDraw.SetAspectMode   ( Config.graphics.bAspect );
 		DirectDraw.SetAllLineMode  ( Config.graphics.bAllLine );
@@ -1752,7 +1805,7 @@ WNDCMD	CMainFrame::OnGraphicsCfg( WNDCMDPARAM )
 		DirectDraw.SetWindowVSyncMode( Config.graphics.bWindowVSync );
 
 		if( Config.general.bScreenMode ) {
-			// ƒXƒNƒŠ[ƒ“ƒ‚[ƒh‚Ì•ÏX‚ª‚ ‚Á‚½ê‡
+			// ï¿½Xï¿½Nï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½hï¿½Ì•ÏXï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ê‡
 			if( !DirectDraw.IsNowDisplayMode( Config.graphics.dwDisplayWidth,
 							  Config.graphics.dwDisplayHeight,
 							  Config.graphics.dwDisplayDepth,
@@ -1760,7 +1813,7 @@ WNDCMD	CMainFrame::OnGraphicsCfg( WNDCMDPARAM )
 				if( !bRebuildDirectDraw )
 					DirectDraw.BeginDisplayChange();
 
-				// ƒXƒNƒŠ[ƒ“ƒ‚[ƒh‚Ìİ’è
+				// ï¿½Xï¿½Nï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½hï¿½Ìİ’ï¿½
 				DirectDraw.SetDisplayMode( Config.graphics.dwDisplayWidth,
 							   Config.graphics.dwDisplayHeight,
 							   Config.graphics.dwDisplayDepth,
@@ -1773,10 +1826,10 @@ WNDCMD	CMainFrame::OnGraphicsCfg( WNDCMDPARAM )
 				::SetWindowPos( m_hWnd, HWND_NOTOPMOST, 0, 0, ::GetSystemMetrics(SM_CXSCREEN),
 						::GetSystemMetrics(SM_CYSCREEN), SWP_SHOWWINDOW );
 
-				// ƒpƒŒƒbƒg
+				// ï¿½pï¿½ï¿½ï¿½bï¿½g
 				::PostMessage( m_hWnd, WM_QUERYNEWPALETTE, 0, 0 );
 
-				// ƒT[ƒtƒFƒX‚ÍÄ\’z‚³‚ê‚½‚Ì‚Å“ñ“x‚Ís‚í‚È‚¢
+				// ï¿½Tï¿½[ï¿½tï¿½Fï¿½Xï¿½ÍÄ\ï¿½zï¿½ï¿½ï¿½ê‚½ï¿½Ì‚Å“ï¿½xï¿½Ísï¿½ï¿½È‚ï¿½
 				bRebuildSurface = FALSE;
 
 				bMenuOFF = TRUE;
@@ -1863,7 +1916,7 @@ WNDCMD	CMainFrame::OnShortcutCfg( WNDCMDPARAM )
 	if( dlg.DoModal( m_hWnd ) == IDOK ) {
 		::SetMenu( m_hWnd, NULL );
 		::DestroyMenu( m_hMenu );
-		// ƒƒjƒ…[‚ÌÄƒ[ƒh
+		// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½ÌÄƒï¿½ï¿½[ï¿½h
 		m_hMenu = CApp::LoadMenu( IDR_MENU );
 		CApp::SetMenu( m_hMenu );
 		::SetMenu( m_hWnd, m_hMenu );
@@ -1886,7 +1939,7 @@ WNDCMD	CMainFrame::OnLanguageCfg( WNDCMDPARAM )
 	CLanguageDlg dlg;
 
 	if( dlg.DoModal( m_hWnd ) == IDOK ) {
-		// ƒ‰ƒ“ƒ`ƒƒ[‹N“®’†‚È‚ç‚Î•Â‚¶‚é
+		// ï¿½ï¿½ï¿½ï¿½ï¿½`ï¿½ï¿½ï¿½[ï¿½Nï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½Î•Â‚ï¿½ï¿½ï¿½
 		BOOL	bLauncher = FALSE;
 		BOOL	bLauncherVisible = FALSE;
 		if( m_LauncherDlg.m_hWnd && ::IsWindow(m_LauncherDlg.m_hWnd) ) {
@@ -1895,7 +1948,7 @@ WNDCMD	CMainFrame::OnLanguageCfg( WNDCMDPARAM )
 			m_LauncherDlg.Destroy();
 		}
 
-		// ƒ`ƒƒƒbƒgƒ_ƒCƒAƒƒO‚Í•Â‚¶‚é
+		// ï¿½`ï¿½ï¿½ï¿½bï¿½gï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Í•Â‚ï¿½ï¿½ï¿½
 		BOOL	bChat = FALSE;
 		BOOL	bChatVisible = FALSE;
 		if( m_ChatDlg.m_hWnd && ::IsWindow(m_ChatDlg.m_hWnd) ) {
@@ -1904,23 +1957,23 @@ WNDCMD	CMainFrame::OnLanguageCfg( WNDCMDPARAM )
 			m_ChatDlg.Destroy();
 		}
 
-		// ƒT[ƒ`ƒ_ƒCƒAƒƒO‚Í•Â‚¶‚é
+		// ï¿½Tï¿½[ï¿½`ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Í•Â‚ï¿½ï¿½ï¿½
 		if( m_SearchDlg.m_hWnd && ::IsWindow(m_SearchDlg.m_hWnd) ) {
 			m_SearchDlg.Destroy();
 		}
 
-		// ƒo[ƒR[ƒh“ü—Íƒ_ƒCƒAƒƒO‚Í•Â‚¶‚é
+		// ï¿½oï¿½[ï¿½Rï¿½[ï¿½hï¿½ï¿½ï¿½Íƒ_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½Í•Â‚ï¿½ï¿½ï¿½
 		if( m_DatachBarcodeDlg.m_hWnd && ::IsWindow(m_DatachBarcodeDlg.m_hWnd) ) {
 			m_DatachBarcodeDlg.Destroy();
 		}
 
-		// ƒƒjƒ…[‚Ì”jŠü
+		// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½Ì”jï¿½ï¿½
 		::SetMenu( m_hWnd, NULL );
 		::DestroyMenu( m_hMenu );
 
-		// Œ³‚Ìƒvƒ‰ƒOƒCƒ“‚ÌŠJ•ú
+		// ï¿½ï¿½ï¿½Ìƒvï¿½ï¿½ï¿½Oï¿½Cï¿½ï¿½ï¿½ÌŠJï¿½ï¿½
 		::FreeLibrary( CApp::GetPlugin() );
-		// V‚µ‚¢ƒvƒ‰ƒOƒCƒ“‚Ìƒ[ƒh
+		// ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½vï¿½ï¿½ï¿½Oï¿½Cï¿½ï¿½ï¿½Ìƒï¿½ï¿½[ï¿½h
 		HINSTANCE hPlugin;
 		if( !(hPlugin = ::LoadLibrary( CPlugin::GetPluginPath() )) ) {
 			::MessageBox( m_hWnd, "Language plug-in load failed.", "VirtuaNES", MB_ICONERROR|MB_OK );
@@ -1928,14 +1981,14 @@ WNDCMD	CMainFrame::OnLanguageCfg( WNDCMDPARAM )
 			return;
 		}
 		CApp::SetPlugin( hPlugin );
-		// ƒƒjƒ…[‚ÌÄƒ[ƒh
+		// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½ÌÄƒï¿½ï¿½[ï¿½h
 		m_hMenu = CApp::LoadMenu( IDR_MENU );
 		CApp::SetMenu( m_hMenu );
 		::SetMenu( m_hWnd, m_hMenu );
 
 		OnRebuildMenu();
 
-		// ƒ‰ƒ“ƒ`ƒƒ[Ä‹N“®
+		// ï¿½ï¿½ï¿½ï¿½ï¿½`ï¿½ï¿½ï¿½[ï¿½Ä‹Nï¿½ï¿½
 		if( bLauncher ) {
 			m_LauncherDlg.Create( NULL );
 			if( bLauncherVisible ) {
@@ -1943,7 +1996,7 @@ WNDCMD	CMainFrame::OnLanguageCfg( WNDCMDPARAM )
 			}
 		}
 
-		// ƒ`ƒƒƒbƒgÄ‹N“®
+		// ï¿½`ï¿½ï¿½ï¿½bï¿½gï¿½Ä‹Nï¿½ï¿½
 		if( bChat ) {
 			m_ChatDlg.Create( NULL );
 			if( bChatVisible ) {
@@ -1992,7 +2045,7 @@ WNDCMD	CMainFrame::OnPaletteEditCfg( WNDCMDPARAM )
 		} else {
 			DirectDraw.SetFullScreenGDI( TRUE );
 		}
-		// ƒ_ƒCƒAƒƒO‚ğ’†‰›‚ÉˆÚ“®‚·‚é:)
+		// ï¿½_ï¿½Cï¿½Aï¿½ï¿½ï¿½Oï¿½ğ’†‰ï¿½ï¿½ÉˆÚ“ï¿½ï¿½ï¿½ï¿½ï¿½:)
 		RECT	rcParent, rc;
 		::GetWindowRect( m_hWnd, &rcParent );
 		::GetWindowRect( m_PaletteEdit.m_hWnd, &rc );
@@ -2008,13 +2061,33 @@ WNDCMD	CMainFrame::OnPaletteEditCfg( WNDCMDPARAM )
 	::ShowWindow( m_PaletteEdit.m_hWnd, SW_SHOW );
 }
 
+WNDCMD	CMainFrame::OnThemeCommand( WNDCMDPARAM )
+{
+	Config.general.nThemeMode = (INT)(uID - ID_THEME_FOLLOW_SYSTEM);
+	// Apply to main window + all dialogs
+	Win11Theme::ApplyWindowTheme(m_hWnd, true);
+	Win11Theme::RefreshAllWindows();
+	// Force recreation of menu theme
+	::InvalidateRect(m_hWnd, nullptr, TRUE);
+	::DrawMenuBar(m_hWnd);
+	// Also refresh any open dialogs (they will get WM_SETTINGCHANGE on next show, but force now)
+	::EnumWindows([](HWND hWnd, LPARAM) -> BOOL {
+		if( ::IsWindowVisible(hWnd) ) {
+			// Refresh if it's a dialog of this process
+			DWORD pid=0; ::GetWindowThreadProcessId(hWnd,&pid);
+			if(pid==::GetCurrentProcessId()) Win11Theme::ApplyWindowTheme(hWnd,false);
+		}
+		return TRUE;
+	},0);
+}
+
 WNDCMD	CMainFrame::OnFullScreen( WNDCMDPARAM )
 {
 	DEBUGOUT( "CMainFrame::OnFullScreen\n" );
 
 	m_bKeyEnable = FALSE;
 
-	// ŠëŒ¯‚È‚Ì‚Å...
+	// ï¿½ëŒ¯ï¿½È‚Ì‚ï¿½...
 	Emu.Pause();
 
 	Config.general.bScreenMode = !Config.general.bScreenMode;
@@ -2023,13 +2096,13 @@ WNDCMD	CMainFrame::OnFullScreen( WNDCMDPARAM )
 	if( !Config.general.bScreenMode ) {
 	// FullScreen to Window mode
 		DirectDraw.BeginDisplayChange();
-		// ˆÊ’u‚Ì•œ‹A
+		// ï¿½Ê’uï¿½Ì•ï¿½ï¿½A
 		::SetWindowLong( m_hWnd, GWL_STYLE, m_StyleBackup );
 		::SetWindowLong( m_hWnd, GWL_EXSTYLE, m_ExStyleBackup );
 		::SetWindowPlacement( m_hWnd, &m_WindowPlacement );
 	} else {
 	// Window to FullScreen mode
-		// ˆÊ’u‚Ì•Û‘¶
+		// ï¿½Ê’uï¿½Ì•Û‘ï¿½
 //		m_bZoomed = ::IsZoomed( m_hWnd );
 		m_WindowPlacement.length = sizeof(m_WindowPlacement);
 		::GetWindowPlacement( m_hWnd, &m_WindowPlacement );
@@ -2039,7 +2112,7 @@ WNDCMD	CMainFrame::OnFullScreen( WNDCMDPARAM )
 		::SetWindowLong( m_hWnd, GWL_STYLE, WS_POPUP );
 		::SetWindowLong( m_hWnd, GWL_EXSTYLE, 0 );
 
-		// ƒXƒNƒŠ[ƒ“ƒ‚[ƒh‚Ìİ’è
+		// ï¿½Xï¿½Nï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½hï¿½Ìİ’ï¿½
 		DirectDraw.SetDisplayMode( Config.graphics.dwDisplayWidth,
 					   Config.graphics.dwDisplayHeight,
 					   Config.graphics.dwDisplayDepth,
@@ -2072,7 +2145,7 @@ WNDCMD	CMainFrame::OnFullScreen( WNDCMDPARAM )
 				::GetSystemMetrics(SM_CYSCREEN), SWP_SHOWWINDOW );
 	}
 
-	// ŠëŒ¯‚È‚Ì‚Å...
+	// ï¿½ëŒ¯ï¿½È‚Ì‚ï¿½...
 	Emu.Resume();
 
 	m_bKeyEnable = TRUE;
@@ -2082,7 +2155,7 @@ WNDCMD	CMainFrame::OnZoom( WNDCMDPARAM )
 {
 //	DEBUGOUT( "CMainFrame::OnZoom %d\n", uID-ID_ZOOMx1 );
 
-	// ƒtƒ‹ƒXƒNƒŠ[ƒ“‚Í–³‹
+	// ï¿½tï¿½ï¿½ï¿½Xï¿½Nï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½ï¿½ï¿½Í–ï¿½ï¿½ï¿½
 	if( Config.general.bScreenMode )
 		return;
 
@@ -2516,7 +2589,7 @@ _Movie_Play_Failed:;
 
 				Emu.EventParam( CEmuThread::EV_MOVIE_RECAPPEND, (LONG_PTR)szFile );
 			} else {
-				// V‹Kì¬‚Æ“¯‚¶
+				// ï¿½Vï¿½Kï¿½ì¬ï¿½Æ“ï¿½ï¿½ï¿½
 				Emu.EventParam( CEmuThread::EV_MOVIE_REC, (LONG_PTR)szFile );
 			}
 		}
@@ -2540,7 +2613,7 @@ void	CMainFrame::OnMovieInfo( WNDCMDPARAM )
 
 	CMovieInfoDlg dlg;
 
-	// ƒƒ“ƒo‚Ìİ’è
+	// ï¿½ï¿½ï¿½ï¿½ï¿½oï¿½Ìİ’ï¿½
 	Nes->GetMovieInfo( dlg.m_wRecVersion, dlg.m_wVersion, dlg.m_dwFrames, dlg.m_dwRerecordTimes );
 
 	if( !m_bMenu )
@@ -2695,7 +2768,7 @@ void	CMainFrame::OnChangeMenu( BOOL bFlag )
 
 void	CMainFrame::OnSetWindowSize()
 {
-	// ƒEƒCƒ“ƒhƒEƒ‚[ƒh‚Ì‚¾‚¯
+	// ï¿½Eï¿½Cï¿½ï¿½ï¿½hï¿½Eï¿½ï¿½ï¿½[ï¿½hï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½
 	if( Config.general.bScreenMode )
 		return;
 
@@ -2718,7 +2791,7 @@ void	CMainFrame::OnSetWindowSize()
 	::SetWindowPos( m_hWnd, HWND_NOTOPMOST, rcW.left, rcW.top,
 			rcW.right-rcW.left, rcW.bottom-rcW.top, SWP_NOZORDER );
 
-	// ƒƒjƒ…[‚ªÜ‚è•Ô‚³‚ê‚é‚Æc‚ª¬‚³‚­‚È‚é–‚ª‚ ‚é‚Ì‚ÅÄC³
+	// ï¿½ï¿½ï¿½jï¿½ï¿½ï¿½[ï¿½ï¿½ï¿½Ü‚ï¿½Ô‚ï¿½ï¿½ï¿½ï¿½Æcï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚é–ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‚ÅÄCï¿½ï¿½
 	::GetClientRect( m_hWnd, &rcC );
 	if( (rcC.bottom-rcC.top) != height ) {
 		::GetWindowRect( m_hWnd, &rcW );
@@ -2731,13 +2804,13 @@ void	CMainFrame::OnSetWindowSize()
 	}
 
 
-	// Å‘å•\¦‚ÉƒTƒCƒY‚ğ•ÏX‚µ‚½ê‡‚ÌÅ‘å•\¦‚Ì‰ğœ‹y‚Ñƒ{ƒ^ƒ“‚ÌÄ•`‰æ
+	// ï¿½Å‘ï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½ÉƒTï¿½Cï¿½Yï¿½ï¿½ÏXï¿½ï¿½ï¿½ï¿½ï¿½ê‡ï¿½ÌÅ‘ï¿½\ï¿½ï¿½ï¿½Ì‰ï¿½ï¿½ï¿½ï¿½yï¿½Ñƒ{ï¿½^ï¿½ï¿½ï¿½ÌÄ•`ï¿½ï¿½
 	LONG	style = ::GetWindowLong( m_hWnd, GWL_STYLE );
 	style &= ~WS_MAXIMIZE;
 	::SetWindowLong( m_hWnd, GWL_STYLE, style );
 	::RedrawWindow( m_hWnd, NULL, NULL, RDW_FRAME|RDW_INVALIDATE );
 
-	// ˆÊ’u•Û‘¶‚µ‚È‚¨‚µ
+	// ï¿½Ê’uï¿½Û‘ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½ï¿½
 	m_bZoomed = FALSE;
 	::GetWindowRect( m_hWnd, &m_WindowRect );
 }
@@ -2760,6 +2833,38 @@ void	CMainFrame::OnRebuildMenu()
 			::ModifyMenu( m_hMenu, CConfig::ShortcutKeyID[i*3+0], MF_BYCOMMAND|MF_STRING,
 					CConfig::ShortcutKeyID[i*3+0], temp.c_str() );
 		}
+	}
+	// Win11: inject Theme submenu (once) before Help - Unicode-safe, localized for all 7 vlp languages
+	if( ::GetMenuState(m_hMenu, ID_THEME_FOLLOW_SYSTEM, MF_BYCOMMAND) == (UINT)-1 ) {
+		int count = ::GetMenuItemCount(m_hMenu);
+		HMENU hTheme = ::CreatePopupMenu();
+		LCID lcid = CPlugin::GetPluginLocaleID();
+		if( lcid == 0 ) lcid = ::GetUserDefaultLCID();
+		LPCWSTR title;
+		LPCWSTR follow;
+		LPCWSTR light;
+		LPCWSTR dark;
+		title = L"Theme(&T)"; follow = L"Follow System"; light = L"Light"; dark = L"Dark";
+		// Full localization for all 7 languages
+		if( lcid == 0x0804 ) { // Sim Chinese
+			title = L"\x4E3B\x9898(&T)"; follow = L"\x8DDF\x968F\x7CFB\x7EDF"; light = L"\x6D45\x8272"; dark = L"\x6DF1\x8272";
+		} else if( lcid == 0x0404 ) { // Tra Chinese
+			title = L"\x4E3B\x984C(&T)"; follow = L"\x8DDF\x96A8\x7CFB\x7D71"; light = L"\x6DEA\x8272"; dark = L"\x6DF1\x8272";
+		} else if( lcid == 0x0411 ) { // Japanese
+			title = L"\x30C6\x30FC\x30DE(&T)"; follow = L"\x30B7\x30B9\x30C6\x30E0\x306B\x5408\x308F\x305B\x308B"; light = L"\x30E9\x30A4\x30C8"; dark = L"\x30C0\x30FC\x30AF";
+		} else if( lcid == 0x0412 ) { // Korean
+			title = L"\xD14C\xB9C8(&T)"; follow = L"\xC2DC\xC2A4\xD15C\xC124\xC5DD\xB984"; light = L"\xBC1D\xC740"; dark = L"\xC5B4\xB450";
+		} else if( lcid == 0x040C ) { // French
+			title = L"Th\u00E8me(&T)"; follow = L"Suivre le syst\u00E8me"; light = L"Clair"; dark = L"Sombre";
+		} else if( lcid == 0x0416 ) { // Brasil
+			title = L"Tema(&T)"; follow = L"Seguir sistema"; light = L"Claro"; dark = L"Escuro";
+		}
+		::AppendMenuW(hTheme, MF_STRING, ID_THEME_FOLLOW_SYSTEM, follow);
+		::AppendMenuW(hTheme, MF_STRING, ID_THEME_LIGHT, light);
+		::AppendMenuW(hTheme, MF_STRING, ID_THEME_DARK, dark);
+		int pos = count > 0 ? count - 1 : 0;
+		::InsertMenuW(m_hMenu, pos, MF_BYPOSITION|MF_POPUP, (UINT_PTR)hTheme, title);
+		::DrawMenuBar(m_hWnd);
 	}
 }
 
@@ -2828,13 +2933,13 @@ void	CMainFrame::OnUpdateMenu( HMENU hMenu, UINT uID )
 		case	ID_QUICKSAVE_SLOT4:	case	ID_QUICKSAVE_SLOT5:
 		case	ID_QUICKSAVE_SLOT6:	case	ID_QUICKSAVE_SLOT7:
 		case	ID_QUICKSAVE_SLOT8:	case	ID_QUICKSAVE_SLOT9:
-			// “ú•\¦(Œ‹\–Ê“|‚—)
+			// ï¿½ï¿½ï¿½ï¿½ï¿½\ï¿½ï¿½(ï¿½ï¿½ï¿½\ï¿½Ê“|ï¿½ï¿½)
 			{
 			CHAR	szMenuString[256];
 			CHAR*	pToken;
-			const UCHAR seps[] = " \t\0";	// ƒZƒpƒŒ[ƒ^
+			const UCHAR seps[] = " \t\0";	// ï¿½Zï¿½pï¿½ï¿½ï¿½[ï¿½^
 
-			// ID”Ô†‚©‚çƒCƒ“ƒfƒbƒNƒX‚ğ’T‚·
+			// IDï¿½Ôï¿½ï¿½ï¿½ï¿½ï¿½Cï¿½ï¿½ï¿½fï¿½bï¿½Nï¿½Xï¿½ï¿½Tï¿½ï¿½
 			INT i;
 			for( i = 0; CConfig::ShortcutKeyID[i*3+0] != uID; i++ );
 
@@ -3063,6 +3168,12 @@ void	CMainFrame::OnUpdateMenu( HMENU hMenu, UINT uID )
 			::CheckMenuItem( hMenu, uID, MF_BYCOMMAND|(Config.emulator.bAutoIPS?MF_CHECKED:MF_UNCHECKED) );
 			break;
 
+		case	ID_THEME_FOLLOW_SYSTEM:
+		case	ID_THEME_LIGHT:
+		case	ID_THEME_DARK:
+			::CheckMenuItem( hMenu, uID, MF_BYCOMMAND|((Config.general.nThemeMode==(int)(uID-ID_THEME_FOLLOW_SYSTEM))?MF_CHECKED:MF_UNCHECKED) );
+			break;
+
 		case	ID_VIEW_PATTERN:
 		case	ID_VIEW_NAMETABLE:
 		case	ID_VIEW_PALETTE:
@@ -3083,7 +3194,7 @@ void	CMainFrame::OnKeyControl()
 {
 BYTE	KeyInp[256+64*8];
 
-	// 20ms–¢–‚Å‚Íó‚¯•t‚¯‚È‚¢‚æ‚¤‚É‚·‚é
+	// 20msï¿½ï¿½ï¿½ï¿½ï¿½Å‚Íó‚¯•tï¿½ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É‚ï¿½ï¿½ï¿½
 	if( (::timeGetTime()-m_dwKeyTime) < 20 )
 		return;
 	m_dwKeyTime = ::timeGetTime();
@@ -3091,13 +3202,13 @@ BYTE	KeyInp[256+64*8];
 	::memset( KeyInp, 0x00, sizeof(KeyInp) );
 
 	if( !m_bKeyEnable ) {
-		// ƒgƒŠƒK‚ğ”­¶‚³‚¹‚È‚¢‚æ‚¤‚É‚·‚éˆ×
+		// ï¿½gï¿½ï¿½ï¿½Kï¿½ğ”­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½È‚ï¿½ï¿½æ‚¤ï¿½É‚ï¿½ï¿½ï¿½ï¿½
 		::memset( m_KeyBuf, 0x80, sizeof(m_KeyBuf) );
 //DEBUGOUT( "Key Disable\n" );
 		return;
 	}
 
-	// ƒgƒŠƒK•ƒŠƒs[ƒg¶¬
+	// ï¿½gï¿½ï¿½ï¿½Kï¿½ï¿½ï¿½ï¿½ï¿½sï¿½[ï¿½gï¿½ï¿½ï¿½ï¿½
 	BYTE*	pSw  = (BYTE*)DirectInput.m_Sw;
 	BYTE*	pOld = (BYTE*)m_KeyBuf;
 	BYTE*	pCnt = (BYTE*)m_KeyCnt;
@@ -3120,10 +3231,10 @@ BYTE	KeyInp[256+64*8];
 
 //DEBUGOUT( "LMENU:%02X RMENU:%02X ENTER:%02X\n", m_KeyBuf[DIK_LMENU], m_KeyBuf[DIK_RMENU], KeyInp[DIK_RETURN] );
 
-	// ƒCƒxƒ“ƒg”­M
+	// ï¿½Cï¿½xï¿½ï¿½ï¿½gï¿½ï¿½ï¿½M
 	BOOL	bAltOnly = FALSE;
 	if( Emu.IsRunning() ) {
-		// ƒtƒ@ƒ~ƒŠ[ƒx[ƒVƒbƒNƒL[ƒ{[ƒh‚Ì
+		// ï¿½tï¿½@ï¿½~ï¿½ï¿½ï¿½[ï¿½xï¿½[ï¿½Vï¿½bï¿½Nï¿½Lï¿½[ï¿½{ï¿½[ï¿½hï¿½Ìï¿½
 		if( Emu.GetExController() == PAD::EXCONTROLLER_KEYBOARD ||
 			Emu.GetExController() == PAD::EXCONTROLLER_SUPOR_KEYBOARD )
 			bAltOnly = TRUE;
@@ -3179,7 +3290,7 @@ void _cdecl CMainFrame::KeyThreadProc( LPVOID lpParam )
 	while( !m_bKeyThreadExit ) {
 		::Sleep( 20 );
 
-		// ƒGƒ~ƒ…ƒŒ[ƒVƒ‡ƒ“’†ˆÈŠO‚±‚Á‚¿‚Å‚â‚ç‚È‚¢
+		// ï¿½Gï¿½~ï¿½ï¿½ï¿½ï¿½ï¿½[ï¿½Vï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÈŠOï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å‚ï¿½ï¿½È‚ï¿½
 		if( Emu.IsRunning() ) {
 			continue;
 		} else {

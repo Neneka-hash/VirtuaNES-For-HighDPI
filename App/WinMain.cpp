@@ -28,6 +28,7 @@ using namespace std;
 #include "DirectInput.h"
 
 #include "SimpleVirusChecker.h"
+#include "Win11Theme.h"
 
 INT WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, INT nCmdShow )
 {
@@ -92,6 +93,8 @@ INT WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLin
 	}
 	CApp::SetPlugin( hPlugin );
 
+	// Win11: Mica / Dark Mode / PerMonitorV2 setup (must be before any window creation)
+	Win11Theme::Initialize();
 	::InitCommonControls();
 
 	// 設定のロード

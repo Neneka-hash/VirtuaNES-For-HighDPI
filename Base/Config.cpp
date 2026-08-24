@@ -214,6 +214,9 @@ WORD	szKeyTemp[64];
 
 	general.bNoJoystickID = (BOOL)CRegistry::GetProfileInt( section.c_str(), "NoJoystickID", general.bNoJoystickID );
 
+	general.nThemeMode = CRegistry::GetProfileInt( section.c_str(), "ThemeMode", general.nThemeMode );
+	if( general.nThemeMode < 0 || general.nThemeMode > 2 ) general.nThemeMode = 0;
+
 	general.nJoyAxisDisable = CRegistry::GetProfileInt( section.c_str(), "JoyAxisDisable", general.nJoyAxisDisable );
 
 	if( general.nJoyAxisDisable ) {
@@ -553,6 +556,8 @@ CHAR	keys[64];
 	CRegistry::WriteProfileBinary( section.c_str(), "JoyAxisSetting", (LPBYTE)general.JoyAxisSetting, 16*sizeof(WORD) );
 
 	CRegistry::WriteProfileInt   ( section.c_str(), "NoJoystickID", general.bNoJoystickID );
+
+	CRegistry::WriteProfileInt   ( section.c_str(), "ThemeMode", general.nThemeMode );
 
 // Paths
 	section = "Path";

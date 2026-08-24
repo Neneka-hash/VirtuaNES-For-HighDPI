@@ -865,6 +865,11 @@
 #define	ID_ZOOMx3			0x8222
 #define	ID_ZOOMx4			0x8223
 
+// Win11 Theme (manual)
+#define	ID_THEME_FOLLOW_SYSTEM		0x8240
+#define	ID_THEME_LIGHT			0x8241
+#define	ID_THEME_DARK			0x8242
+
 // サウンドミュート
 #define	ID_MUTE_0			0x8230
 #define	ID_MUTE_1			0x8231

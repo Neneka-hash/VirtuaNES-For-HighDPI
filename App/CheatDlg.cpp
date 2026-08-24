@@ -1026,7 +1026,7 @@ DLGMSG	CCheatCodeDlg::OnInitDialog( DLGMSGPARAM )
 	// イメージリストの作成
 	m_hImageList = ImageList_LoadBitmap(
 		CApp::GetInstance(), MAKEINTRESOURCE(IDB_CHEATIMAGELIST),
-		16, 4, RGB(255,0,255) );
+		24, 4, RGB(255,0,255) );
 
 	// イメージリストをリストビューに割り当て
 	ListView_SetImageList( hWndCtrl, m_hImageList, LVSIL_STATE );

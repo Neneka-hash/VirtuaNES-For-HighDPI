@@ -887,13 +887,13 @@ DLGMSG	CLauncherDlg::OnInitDialog( DLGMSGPARAM )
 	// イメージリストの作成
 	m_hImageList = ImageList_LoadBitmap(
 		CApp::GetInstance(), MAKEINTRESOURCE(IDB_LAUNCHERIMAGELIST),
-		16, 6, RGB(255,0,255) );
+		24, 6, RGB(255,0,255) );
 
 	// イメージリストをリストビューに割り当て
 	ListView_SetImageList( hWndCtrl, m_hImageList, LVSIL_STATE );
 
 	// ソート用イメージリスト
-	m_hImageListHdr = ImageList_Create( 16, 16, ILC_COLORDDB|ILC_MASK, 2, 2 );
+	m_hImageListHdr = ImageList_Create( 24, 24, ILC_COLORDDB|ILC_MASK, 2, 2 );
 	ImageList_AddIcon( m_hImageListHdr, CApp::LoadIcon(IDI_SORT_DOWN) );
 	ImageList_AddIcon( m_hImageListHdr, CApp::LoadIcon(IDI_SORT_UP) );
 
