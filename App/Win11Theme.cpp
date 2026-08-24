@@ -173,19 +173,17 @@ void ApplyWindowTheme(HWND hWnd, bool isMainWindow) {
     // 2. Undocumented dark mode for HMENU + common controls
     if (s_bDarkModeSupported && s_pAllowDarkModeForWindow) {
         s_pAllowDarkModeForWindow(hWnd, isDark ? TRUE : FALSE);
-        // For menus: need to set window theme to DarkMode_Explorer to get dark HMENU
-        // Light mode uses "Explorer" to get light immersive menu
         if (isDark) {
             ::SetWindowTheme(hWnd, L"DarkMode_Explorer", nullptr);
-            // Also refresh menu themes
             if (s_pFlushMenuThemes) s_pFlushMenuThemes();
             if (s_pRefreshImmersiveColorPolicyState) s_pRefreshImmersiveColorPolicyState();
         } else {
-            ::SetWindowTheme(hWnd, L"Explorer", nullptr);
+            // Light: keep original theme (preserves MS UI Gothic for Japanese, avoids Katakana "????")
+            ::SetWindowTheme(hWnd, nullptr, nullptr);
         }
     } else {
-        // Fallback: at least set Explorer theme for better Win11 look
-        ::SetWindowTheme(hWnd, L"Explorer", nullptr);
+        // Fallback: don't force Explorer to keep original font
+        ::SetWindowTheme(hWnd, nullptr, nullptr);
     }
 
     // 3. For dialogs: enable theme dialog texture for better dark rendering
@@ -204,11 +202,15 @@ void RefreshTitleBarTheme(HWND hWnd) {
     ApplyDwmAttributes(hWnd, true, isDark);
     if (s_bDarkModeSupported && s_pAllowDarkModeForWindow) {
         s_pAllowDarkModeForWindow(hWnd, isDark ? TRUE : FALSE);
-        ::SetWindowTheme(hWnd, isDark ? L"DarkMode_Explorer" : L"Explorer", nullptr);
+        if (isDark) {
+            ::SetWindowTheme(hWnd, L"DarkMode_Explorer", nullptr);
+        } else {
+            ::SetWindowTheme(hWnd, nullptr, nullptr);
+        }
         if (s_pFlushMenuThemes) s_pFlushMenuThemes();
         if (s_pRefreshImmersiveColorPolicyState) s_pRefreshImmersiveColorPolicyState();
     } else {
-        ::SetWindowTheme(hWnd, L"Explorer", nullptr);
+        ::SetWindowTheme(hWnd, nullptr, nullptr);
     }
     ::SetWindowPos(hWnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
 }

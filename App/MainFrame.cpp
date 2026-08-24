@@ -2817,21 +2817,21 @@ void	CMainFrame::OnSetWindowSize()
 
 void	CMainFrame::OnRebuildMenu()
 {
-	CHAR	szMenuString[256];
-	string	str;
+	WCHAR	szMenuStringW[256];
 	for( INT i = 0; CConfig::ShortcutKeyID[i*3+0]; i++ ) {
-		::GetMenuString( m_hMenu, CConfig::ShortcutKeyID[i*3+0], szMenuString, 256, MF_BYCOMMAND );
-
-		INT	id, code;
-		id = CConfig::ShortcutKeyID[i*3+2];
-		code = Config.shortcut.nShortCut[id];
+		::GetMenuStringW( m_hMenu, CConfig::ShortcutKeyID[i*3+0], szMenuStringW, 256, MF_BYCOMMAND );
+		INT	id = CConfig::ShortcutKeyID[i*3+2];
+		int	code = Config.shortcut.nShortCut[id];
 		if( code != 0 ) {
-			string	temp = szMenuString;
-			temp = temp + "\t";
-			temp = temp + Config.ShortcutToKeyName( code );
-
-			::ModifyMenu( m_hMenu, CConfig::ShortcutKeyID[i*3+0], MF_BYCOMMAND|MF_STRING,
-					CConfig::ShortcutKeyID[i*3+0], temp.c_str() );
+			std::wstring temp = szMenuStringW;
+			size_t tabPos = temp.find(L'\t');
+			if( tabPos != std::wstring::npos ) temp = temp.substr(0, tabPos);
+			std::string keyNameA = Config.ShortcutToKeyName(code);
+			int len = ::MultiByteToWideChar(CP_ACP,0,keyNameA.c_str(),-1,nullptr,0);
+			std::wstring keyNameW(len,0); ::MultiByteToWideChar(CP_ACP,0,keyNameA.c_str(),-1,&keyNameW[0],len);
+			if(!keyNameW.empty() && keyNameW.back()==L'\0') keyNameW.pop_back();
+			temp += L"\t" + keyNameW;
+			::ModifyMenuW( m_hMenu, CConfig::ShortcutKeyID[i*3+0], MF_BYCOMMAND|MF_STRING, CConfig::ShortcutKeyID[i*3+0], temp.c_str() );
 		}
 	}
 	// Win11: inject Theme submenu (once) before Help - Unicode-safe, localized for all 7 vlp languages
