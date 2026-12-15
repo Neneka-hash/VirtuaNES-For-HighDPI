@@ -1,0 +1,67 @@
+name: Build VirtuaNES Win11
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ '*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        platform: [Win32, x64]
+        configuration: [Release]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build VirtuaNES
+        run: msbuild VirtuaNES.vcxproj /p:Configuration=${{matrix.configuration}} /p:Platform=${{matrix.platform}} /m /v:minimal
+
+      - name: Build Language Plugins
+        run: powershell -ExecutionPolicy Bypass -File tools/build_language_plugins.ps1
+
+      - name: Collect Artifacts
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/${{matrix.platform}}
+          if (Test-Path "VirtuaNES/${{matrix.platform}}/${{matrix.configuration}}/VirtuaNES.exe") { Copy-Item "VirtuaNES/${{matrix.platform}}/${{matrix.configuration}}/VirtuaNES.exe" "artifacts/${{matrix.platform}}/" }
+          if (Test-Path "x64/${{matrix.configuration}}/VirtuaNES.exe") { Copy-Item "x64/${{matrix.configuration}}/VirtuaNES.exe" "artifacts/${{matrix.platform}}/" }
+          if (Test-Path "Release/VirtuaNES.exe") { Copy-Item "Release/VirtuaNES.exe" "artifacts/${{matrix.platform}}/" }
+          if (Test-Path "languages_out/${{matrix.platform}}") { Copy-Item "languages_out/${{matrix.platform}}/*.vlp" "artifacts/${{matrix.platform}}/" }
+          Get-ChildItem artifacts/${{matrix.platform}} -ErrorAction SilentlyContinue | Format-Table Name,Length
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VirtuaNES-${{matrix.platform}}
+          path: artifacts/${{matrix.platform}}
+          if-no-files-found: warn
+
+  release:
+    if: ${{ startsWith(github.ref, 'refs/tags/') }}
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create Release Zip
+        run: |
+          Compress-Archive -Path artifacts/VirtuaNES-Win32/* -DestinationPath VirtuaNES-2026-Win11-x86.zip -Force
+          Compress-Archive -Path artifacts/VirtuaNES-x64/* -DestinationPath VirtuaNES-2026-Win11-x64.zip -Force
+          Get-ChildItem *.zip | Format-Table Name,Length
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            VirtuaNES-2026-Win11-x86.zip
+            VirtuaNES-2026-Win11-x64.zip
+          generate_release_notes: true
